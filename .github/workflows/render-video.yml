@@ -1,0 +1,65 @@
+name: Render Ep2 Warkop Roblox 3D (Full HD 4x Fast)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render-parts:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: 0
+            frames: "0-849"
+          - part: 1
+            frames: "850-1699"
+          - part: 2
+            frames: "1700-2549"
+          - part: 3
+            frames: "2550-3399"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Render Full HD Part ${{ matrix.part }}
+        run: npx remotion render src/index.ts Ep2WarkopRoblox out/part-${{ matrix.part }}.mp4 --frames=${{ matrix.frames }} --gl=swiftshader
+
+      - name: Upload Part ${{ matrix.part }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ep2-part-${{ matrix.part }}
+          path: out/part-${{ matrix.part }}.mp4
+
+  merge:
+    needs: render-parts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all parts
+        uses: actions/download-artifact@v4
+        with:
+          path: parts
+
+      - name: Merge Full HD MP4
+        run: |
+          mkdir -p out
+          printf "file '%s'\n" \
+            "$PWD/parts/ep2-part-0/part-0.mp4" \
+            "$PWD/parts/ep2-part-1/part-1.mp4" \
+            "$PWD/parts/ep2-part-2/part-2.mp4" \
+            "$PWD/parts/ep2-part-3/part-3.mp4" > list.txt
+          ffmpeg -f concat -safe 0 -i list.txt -c copy out/ep2-warkop-patungan.mp4
+
+      - name: Upload Final MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ep2-warkop-patungan-mp4
+          path: out/ep2-warkop-patungan.mp4
